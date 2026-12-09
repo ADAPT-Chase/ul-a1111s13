@@ -1,0 +1,128 @@
+{
+ "20.245.108.11": {
+  "rdp": {
+   "ok": false,
+   "e": "TimeoutError:timed out"
+  },
+  "http": {
+   "ok": true,
+   "resp": "HTTP/1.1 426 Upgrade Required\r\ncontent-length: 16\r\ncontent-type: text/plain\r\ndate: Wed, 09 Dec 2026 05:38:23 GMT\r\nconnection: close\r\n\r\nUpgrade Required"
+  }
+ },
+ "20.125.42.21": {
+  "rdp": {
+   "ok": false,
+   "e": "SSLError:('Error decoding PEM-encoded file',)"
+  }
+ },
+ "20.240.141.10": {
+  "rdp": {
+   "ok": false,
+   "e": "SSLError:('Error decoding PEM-encoded file',)"
+  }
+ },
+ "20.74.241.13": {
+  "tls": {
+   "ok": true,
+   "subject": [
+    [
+     [
+      "commonName",
+      "e2etestsworker.localhost"
+     ]
+    ]
+   ],
+   "issuer": [
+    [
+     [
+      "commonName",
+      "e2etestsworker.localhost"
+     ]
+    ]
+   ],
+   "san": [
+    [
+     "DNS",
+     "e2etestsworker.localhost"
+    ],
+    [
+     "DNS",
+     "e2etestsworker.localhost"
+    ]
+   ],
+   "notAfter": "Dec  7 12:07:13 2027 GMT"
+  }
+ },
+ "70.153.148.119": {
+  "tls": {
+   "ok": true,
+   "subject": [
+    [
+     [
+      "countryName",
+      "US"
+     ]
+    ],
+    [
+     [
+      "stateOrProvinceName",
+      "WA"
+     ]
+    ],
+    [
+     [
+      "localityName",
+      "Redmond"
+     ]
+    ],
+    [
+     [
+      "organizationName",
+      "Microsoft Corporation"
+     ]
+    ],
+    [
+     [
+      "commonName",
+      "bst-56413a50-07b1-48cb-94c7-c5f21e7a4118.bastion.azure.com"
+     ]
+    ]
+   ],
+   "issuer": [
+    [
+     [
+      "countryName",
+      "US"
+     ]
+    ],
+    [
+     [
+      "organizationName",
+      "Microsoft Corporation"
+     ]
+    ],
+    [
+     [
+      "commonName",
+      "Microsoft TLS G2 RSA CA OCSP 10"
+     ]
+    ]
+   ],
+   "san": [
+    [
+     "DNS",
+     "bst-56413a50-07b1-48cb-94c7-c5f21e7a4118.bastion.azure.com"
+    ],
+    [
+     "DNS",
+     "bst-56413a50-07b1-48cb-94c7-c5f21e7a4118-0.bastion.azure.com"
+    ],
+    [
+     "DNS",
+     "bst-56413a50-07b1-48cb-94c7-c5f21e7a4118-1.bastion.azure.com"
+    ]
+   ],
+   "notAfter": "Jun 23 18:49:09 2027 GMT"
+  }
+ }
+}
