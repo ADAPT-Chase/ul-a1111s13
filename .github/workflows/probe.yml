@@ -1,58 +1,35 @@
-name: probe6
+name: probe7
 on: push
 permissions:
   contents: write
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
-      - name: fp
+      - name: rdp
         run: |
           python3 - <<'PY'
-          import socket, ssl, json, time, tempfile, os
-          def certinfo(h,p=443,t=8):
-              try:
-                  pem=ssl.get_server_certificate((h,p),timeout=t)
-                  f=tempfile.NamedTemporaryFile('w',suffix='.pem',delete=False); f.write(pem); f.close()
-                  d=ssl._ssl._test_decode_cert(f.name); os.unlink(f.name)
-                  return {"ok":True,"subject":d.get("subject"),"issuer":d.get("issuer"),"san":d.get("subjectAltName"),"notAfter":d.get("notAfter")}
-              except Exception as e: return {"ok":False,"e":type(e).__name__+":"+str(e)[:80]}
-          def rdp(h,t=8):
+          import socket, ssl, json, tempfile, os
+          def rdp(h,t=10):
               try:
                   c=socket.create_connection((h,3389),timeout=t); c.settimeout(t)
                   c.sendall(bytes.fromhex("030000130ee00000000000010008000b000000"))
-                  r=c.recv(64); 
+                  r=c.recv(64)
                   ctx=ssl._create_unverified_context()
                   ss=ctx.wrap_socket(c)
-                  der=ss.getpeercert(binary_form=True)
-                  f=tempfile.NamedTemporaryFile('wb',suffix='.der',delete=False); f.write(der); f.close()
+                  der=ss.getpeercert(binary_form=True); ss.close()
+                  pem=ssl.DER_cert_to_PEM_cert(der)
+                  f=tempfile.NamedTemporaryFile('w',suffix='.pem',delete=False); f.write(pem); f.close()
                   d=ssl._ssl._test_decode_cert(f.name); os.unlink(f.name)
-                  ss.close()
-                  return {"ok":True,"x224":r[:20].hex(),"subject":d.get("subject"),"issuer":d.get("issuer"),"san":d.get("subjectAltName")}
+                  return {"ok":True,"x224":r[:24].hex(),"subject":d.get("subject"),"issuer":d.get("issuer"),"notAfter":d.get("notAfter")}
               except Exception as e: return {"ok":False,"e":type(e).__name__+":"+str(e)[:90]}
-          def http(h,t=8):
-              try:
-                  c=socket.create_connection((h,80),timeout=t); c.settimeout(t)
-                  c.sendall(b"GET / HTTP/1.0\r\nHost: %s\r\nUser-Agent: probe\r\n\r\n"%h.encode())
-                  d=b""
-                  while len(d)<1200:
-                      b=c.recv(600)
-                      if not b: break
-                      d+=b
-                  c.close(); return {"ok":True,"resp":d[:900].decode("latin1","replace")}
-              except Exception as e: return {"ok":False,"e":type(e).__name__+":"+str(e)[:80]}
-          out={}
-          for h in ["20.245.108.11","20.125.42.21","20.240.141.10"]:
-              out[h]={"rdp":rdp(h)}
-          out["20.245.108.11"]["http"]=http("20.245.108.11")
-          for h in ["20.74.241.13","70.153.148.119"]:
-              out[h]={"tls":certinfo(h)}
-          json.dump(out,open("fp_results.json","w"),indent=1)
-          print(json.dumps(out)[:2500])
+          out={h:rdp(h) for h in ["20.125.42.21","20.240.141.10"]}
+          json.dump(out,open("rdp_results.json","w"),indent=1)
+          print(json.dumps(out)[:1500])
           PY
       - name: commit
         run: |
           git config user.name ci-bot; git config user.email ci-bot@users.noreply.github.com
-          git add fp_results.json; git commit -m "fp $(date -u +%FT%TZ)" || true; git push
+          git add rdp_results.json; git commit -m "rdp $(date -u +%FT%TZ)" || true; git push
