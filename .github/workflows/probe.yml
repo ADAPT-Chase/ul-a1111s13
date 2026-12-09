@@ -1,10 +1,13 @@
-name: probe
+name: probe2
 on: push
+permissions:
+  contents: write
 jobs:
   p:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v4
       - name: probe
         run: |
           python3 - <<'PY'
@@ -19,11 +22,21 @@ jobs:
                   return {"h":h,"p":p,"b":d[:90].decode("latin1","replace"),"ms":int((time.time()-t0)*1000)}
               except Exception as e:
                   return {"h":h,"p":p,"e":type(e).__name__,"ms":int((time.time()-t0)*1000)}
-          print("runner_egress:", json.loads(__import__("urllib.request").request.urlopen("https://ipinfo.io/json",timeout=10).read()).get("ip"))
+          import urllib.request
+          eg=json.loads(urllib.request.urlopen("https://ipinfo.io/json",timeout=10).read())
+          print("runner_egress:", eg.get("ip"))
           print("ctl:", b("github.com"))
           with ThreadPoolExecutor(max_workers=24) as ex:
               r=list(ex.map(b, IPS))
-          for x in r: print(json.dumps(x))
-          live=[x["h"] for x in r if x.get("b","").startswith("SSH-")]
-          print("LIVE_SSH:", json.dumps(live))
+          out={"egress":eg,"ctl":b("github.com"),"hosts":r,
+               "live":[x["h"] for x in r if x.get("b","").startswith("SSH-")]}
+          json.dump(out, open("probe_results.json","w"), indent=1)
+          print("LIVE_SSH:", json.dumps(out["live"]))
           PY
+      - name: commit
+        run: |
+          git config user.name ci-bot
+          git config user.email ci-bot@users.noreply.github.com
+          git add probe_results.json
+          git commit -m "results $(date -u +%FT%TZ)" || true
+          git push
