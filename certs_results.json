@@ -1,0 +1,35 @@
+[
+ {
+  "h": "20.245.108.11",
+  "p": 443,
+  "err": "ConnectionResetError:[Errno 104] Connection reset by peer"
+ },
+ {
+  "h": "20.74.241.13",
+  "p": 443,
+  "tls": true,
+  "subject": null,
+  "san": null,
+  "issuer": null,
+  "ms": 559
+ },
+ {
+  "h": "70.153.148.119",
+  "p": 443,
+  "tls": true,
+  "subject": null,
+  "san": null,
+  "issuer": null,
+  "ms": 421
+ },
+ {
+  "h": "20.245.108.11",
+  "p": 80,
+  "resp": "HTTP/1.1 426 Upgrade Required\r\ncontent-length: 16\r\ncontent-type: text/plain\r\ndate: Wed, 09 Dec 2026 05:33:18 GMT\r\nconnection: close\r\n\r\nUpgrade Required"
+ },
+ {
+  "h": "20.240.141.10",
+  "p": 3389,
+  "resp": "030000130ed00000123400021f080002000000"
+ }
+]
