@@ -1,0 +1,29 @@
+name: probe
+on: push
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: probe
+        run: |
+          python3 - <<'PY'
+          import socket, json, time
+          from concurrent.futures import ThreadPoolExecutor
+          IPS = ['172.174.31.97', '40.70.241.0', '20.97.252.251', '20.114.255.207', '40.70.247.98', '23.100.38.120', '20.245.108.11', '20.59.127.108', '20.237.207.128', '168.62.216.152', '20.225.239.178', '20.234.97.205', '134.149.59.33', '40.113.1.63', '74.234.69.82', '20.223.198.42', '98.71.78.150', '4.210.119.224', '52.236.59.223', '134.149.42.155', '20.205.187.223', '4.194.2.30', '4.193.185.193', '4.204.241.108', '20.115.147.1', '20.109.162.87', '20.109.152.114', '20.125.49.91', '4.246.80.6', '20.125.42.21', '4.155.130.93', '51.104.16.184', '20.50.113.151', '74.162.158.9', '40.123.206.138', '20.74.241.13', '20.216.40.163', '20.74.153.201', '20.74.242.85', '20.125.99.42', '57.154.50.93', '20.118.131.83', '135.116.19.243', '135.116.84.27', '135.225.79.249', '20.240.55.118', '20.240.141.10', '20.240.130.208', '20.91.207.55', '57.174.238.72', '172.213.25.163', '48.193.46.184', '48.193.47.3', '70.153.142.83', '70.153.148.119', '70.153.87.133', '70.153.149.34', '70.153.141.118', '70.153.18.193']
+          def b(h, p=22, t=8):
+              t0=time.time()
+              try:
+                  s=socket.create_connection((h,p),timeout=t); s.settimeout(t)
+                  d=s.recv(200); s.close()
+                  return {"h":h,"p":p,"b":d[:90].decode("latin1","replace"),"ms":int((time.time()-t0)*1000)}
+              except Exception as e:
+                  return {"h":h,"p":p,"e":type(e).__name__,"ms":int((time.time()-t0)*1000)}
+          print("runner_egress:", json.loads(__import__("urllib.request").request.urlopen("https://ipinfo.io/json",timeout=10).read()).get("ip"))
+          print("ctl:", b("github.com"))
+          with ThreadPoolExecutor(max_workers=24) as ex:
+              r=list(ex.map(b, IPS))
+          for x in r: print(json.dumps(x))
+          live=[x["h"] for x in r if x.get("b","").startswith("SSH-")]
+          print("LIVE_SSH:", json.dumps(live))
+          PY
