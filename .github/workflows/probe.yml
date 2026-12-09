@@ -1,38 +1,45 @@
-name: probe3
+name: probe4
 on: push
 permissions:
   contents: write
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-      - name: probe
+      - name: tls
         run: |
           python3 - <<'PY'
-          import socket, json, time
-          from concurrent.futures import ThreadPoolExecutor
-          IPS = ['172.174.31.97', '40.70.241.0', '20.97.252.251', '20.114.255.207', '40.70.247.98', '23.100.38.120', '20.245.108.11', '20.59.127.108', '20.237.207.128', '168.62.216.152', '20.225.239.178', '20.234.97.205', '134.149.59.33', '40.113.1.63', '74.234.69.82', '20.223.198.42', '98.71.78.150', '4.210.119.224', '52.236.59.223', '134.149.42.155', '20.205.187.223', '4.194.2.30', '4.193.185.193', '4.204.241.108', '20.115.147.1', '20.109.162.87', '20.109.152.114', '20.125.49.91', '4.246.80.6', '20.125.42.21', '4.155.130.93', '51.104.16.184', '20.50.113.151', '74.162.158.9', '40.123.206.138', '20.74.241.13', '20.216.40.163', '20.74.153.201', '20.74.242.85', '20.125.99.42', '57.154.50.93', '20.118.131.83', '135.116.19.243', '135.116.84.27', '135.225.79.249', '20.240.55.118', '20.240.141.10', '20.240.130.208', '20.91.207.55', '57.174.238.72', '172.213.25.163', '48.193.46.184', '48.193.47.3', '70.153.142.83', '70.153.148.119', '70.153.87.133', '70.153.149.34', '70.153.141.118', '70.153.18.193']
-          def t(h,p,t=6):
-              s=time.time()
+          import socket, ssl, json, time
+          IPS=[("20.245.108.11",443),("20.74.241.13",443),("70.153.148.119",443),("20.245.108.11",80),("20.240.141.10",3389)]
+          out=[]
+          ctx=ssl._create_unverified_context()
+          for h,p in IPS:
+              t0=time.time()
               try:
-                  c=socket.create_connection((h,p),timeout=t); c.settimeout(3)
-                  try: d=c.recv(64)
-                  except Exception: d=b""
-                  c.close(); return {"ok":True,"b":d[:40].decode("latin1","replace"),"ms":int((time.time()-s)*1000)}
+                  if p==443:
+                      s=socket.create_connection((h,p),timeout=8); s.settimeout(8)
+                      ss=ctx.wrap_socket(s,server_hostname=h)
+                      c=ss.getpeercert()
+                      out.append({"h":h,"p":p,"tls":True,"subject":c.get("subject"),"san":c.get("subjectAltName"),"issuer":c.get("issuer"),"ms":int((time.time()-t0)*1000)})
+                      ss.close()
+                  elif p==80:
+                      s=socket.create_connection((h,p),timeout=8); s.settimeout(6)
+                      s.sendall(b"GET / HTTP/1.0\r\nHost: %s\r\n\r\n"%h.encode())
+                      d=s.recv(300); out.append({"h":h,"p":p,"resp":d[:200].decode("latin1","replace")}); s.close()
+                  else:
+                      s=socket.create_connection((h,p),timeout=8); s.settimeout(6)
+                      s.sendall(bytes.fromhex("030000130ee000000000000100080003000000"))
+                      try: d=s.recv(200)
+                      except Exception as e: d=("<nb:%s>"%type(e).__name__).encode()
+                      out.append({"h":h,"p":p,"resp":d[:120].hex()}); s.close()
               except Exception as e:
-                  return {"ok":False,"e":type(e).__name__,"ms":int((time.time()-s)*1000)}
-          def one(h):
-              return {"h":h,"p22":t(h,22),"p443":t(h,443),"p3389":t(h,3389),"p80":t(h,80)}
-          with ThreadPoolExecutor(max_workers=24) as ex:
-              r=list(ex.map(one, IPS))
-          open("/tmp/x","w")
-          json.dump(r, open("ports_results.json","w"), indent=1)
-          print("open443:",[x["h"] for x in r if x["p443"]["ok"]])
-          print("open22:",[x["h"] for x in r if x["p22"]["ok"] and x["p22"].get("b","").startswith("SSH-")])
+                  out.append({"h":h,"p":p,"err":type(e).__name__+":"+str(e)[:80]})
+          json.dump(out, open("certs_results.json","w"), indent=1)
+          print(json.dumps(out)[:2000])
           PY
       - name: commit
         run: |
           git config user.name ci-bot; git config user.email ci-bot@users.noreply.github.com
-          git add ports_results.json; git commit -m "ports $(date -u +%FT%TZ)" || true; git push
+          git add certs_results.json; git commit -m "certs $(date -u +%%FT%%TZ)" || true; git push
